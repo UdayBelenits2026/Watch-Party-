@@ -176,10 +176,19 @@ export class WebRtcService {
     const generation = ++this.camGeneration;
     this.camBusy.set(true);
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { width: { ideal: 640 }, height: { ideal: 360 }, facingMode: 'user' },
-        audio: false,
-      });
+      let stream: MediaStream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { width: { ideal: 640 }, height: { ideal: 360 } },
+          audio: false,
+        });
+      } catch (firstError) {
+        const name = firstError instanceof DOMException ? firstError.name : '';
+        if (name === 'NotAllowedError' || name === 'NotFoundError' || name === 'NotReadableError') {
+          throw firstError;
+        }
+        stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      }
       if (generation !== this.camGeneration || !this.socket.room()) {
         stream.getTracks().forEach(track => track.stop());
         return;
@@ -194,8 +203,16 @@ export class WebRtcService {
       this.refreshSenders('voice');
     } catch (error) {
       if (generation === this.camGeneration) {
-        this.notice.set(error instanceof DOMException && error.name === 'NotAllowedError'
-          ? 'Allow camera access in your browser to share video.' : 'The camera could not be opened.');
+        const name = error instanceof DOMException ? error.name : '';
+        if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
+          this.notice.set('Allow camera access in your browser to share video.');
+        } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+          this.notice.set('No camera was found on this device.');
+        } else if (name === 'NotReadableError' || name === 'TrackStartError') {
+          this.notice.set('Your camera is in use by another app or browser tab. Close it and try again.');
+        } else {
+          this.notice.set(`The camera could not be opened${name ? ` (${name})` : ''}.`);
+        }
       }
     } finally {
       if (generation === this.camGeneration) this.camBusy.set(false);
