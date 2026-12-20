@@ -2,39 +2,84 @@
   <wp-theater></wp-theater>
 } @else {
   <main class="landing">
-    <div class="landing-card">
-      <div class="brand-icon"><i class="bi bi-play-fill" aria-hidden="true"></i></div>
-      <h1>Watch Party</h1>
-      <p class="landing-intro">Watch YouTube or local videos in sync with friends. Talk, share video, and chat live.</p>
-      <div class="feature-pills" aria-hidden="true">
-        <span><i class="bi bi-collection-play"></i> Synced playback</span>
-        <span><i class="bi bi-camera-video"></i> Video &amp; voice</span>
-        <span><i class="bi bi-people"></i> Up to 6 friends</span>
-      </div>
-      <div class="entry-switch" aria-label="Room action">
-        <button type="button" [attr.aria-pressed]="action() === 'create'" (click)="action.set('create'); error.set('')">Create Room</button>
-        <button type="button" [attr.aria-pressed]="action() === 'join'" (click)="action.set('join'); error.set('')">Join Room</button>
-      </div>
-      <form class="entry-form" (ngSubmit)="enter()">
-        <label>
-          <span class="label">Your name</span>
-          <input name="displayName" [(ngModel)]="name" placeholder="Enter a display name" maxlength="32" required autocomplete="nickname">
-        </label>
-        @if (action() === 'join') {
+    <div class="landing-shell">
+      <section class="hero-showcase" aria-label="Watch Party for couples">
+        <div class="hero-eyebrow">
+          <i class="bi bi-heart-fill" aria-hidden="true"></i>
+          <span>Private Date Night Theater</span>
+        </div>
+        <h1 class="hero-title">Movie night, together — even miles apart.</h1>
+        <p class="hero-copy">
+          Watch YouTube or your own movies in perfect sync. See each other’s smiles on live camera,
+          talk naturally, and send quick reactions without leaving the screen.
+        </p>
+
+        <div class="preview-stage" aria-hidden="true">
+          <div class="preview-cams">
+            <div class="preview-cam">
+              <div class="preview-avatar rose">M</div>
+              <span>Maya</span>
+              <i class="bi bi-mic-fill"></i>
+            </div>
+            <div class="preview-cam">
+              <div class="preview-avatar violet">L</div>
+              <span>Liam</span>
+              <i class="bi bi-heart-fill"></i>
+            </div>
+          </div>
+          <div class="preview-bubble">
+            <strong>Liam</strong>
+            <span>Wait for this scene ❤️</span>
+          </div>
+          <div class="preview-screen">
+            <div class="preview-play"><i class="bi bi-play-fill"></i></div>
+            <div class="preview-bar">
+              <span>Now playing · Together</span>
+              <span class="preview-time">24:18 / 1:42:00</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="feature-pills" aria-hidden="true">
+          <span><i class="bi bi-collection-play"></i> Synced playback</span>
+          <span><i class="bi bi-camera-video"></i> Face-to-face video</span>
+          <span><i class="bi bi-lock"></i> Private invite rooms</span>
+        </div>
+      </section>
+
+      <section class="landing-card" aria-label="Enter Watch Party">
+        <div class="card-head">
+          <div class="brand-icon"><i class="bi bi-heart-fill" aria-hidden="true"></i></div>
+          <div>
+            <h2>Watch Party</h2>
+            <p class="muted">Create a private room or join your partner’s link</p>
+          </div>
+        </div>
+        <div class="entry-switch" aria-label="Room action">
+          <button type="button" [attr.aria-pressed]="action() === 'create'" (click)="action.set('create'); error.set('')">Create Room</button>
+          <button type="button" [attr.aria-pressed]="action() === 'join'" (click)="action.set('join'); error.set('')">Join Room</button>
+        </div>
+        <form class="entry-form" (ngSubmit)="enter()">
           <label>
-            <span class="label">Room code</span>
-            <input name="roomCode" [(ngModel)]="code" placeholder="WP-4829" maxlength="7" required autocomplete="off" autocapitalize="characters">
+            <span class="label">Your name</span>
+            <input name="displayName" [(ngModel)]="name" placeholder="Enter your name" maxlength="32" required autocomplete="nickname">
           </label>
+          @if (action() === 'join') {
+            <label>
+              <span class="label">Room code</span>
+              <input name="roomCode" [(ngModel)]="code" placeholder="WP-4829" maxlength="7" required autocomplete="off" autocapitalize="characters">
+            </label>
+          }
+          @if (error() || socket.notice()) { <p role="alert" class="notice">{{ error() || socket.notice() }}</p> }
+          <button type="submit" class="primary" [disabled]="busy() || !name.trim() || (action() === 'join' && !code.trim()) || !socket.socketId()">
+            <i class="bi" [class.bi-heart-fill]="action() === 'create'" [class.bi-arrow-right]="action() === 'join'" aria-hidden="true"></i>
+            {{ action() === 'create' ? 'Start movie night' : 'Join room' }}
+          </button>
+        </form>
+        @if (socket.connection() !== 'connected') {
+          <p class="connection-note" role="status">Connecting to the server…</p>
         }
-        @if (error() || socket.notice()) { <p role="alert" class="notice">{{ error() || socket.notice() }}</p> }
-        <button type="submit" class="primary" [disabled]="busy() || !name.trim() || (action() === 'join' && !code.trim()) || !socket.socketId()">
-          <i class="bi" [class.bi-plus-lg]="action() === 'create'" [class.bi-arrow-right]="action() === 'join'" aria-hidden="true"></i>
-          {{ action() === 'create' ? 'Create room' : 'Join room' }}
-        </button>
-      </form>
-      @if (socket.connection() !== 'connected') {
-        <p class="connection-note" role="status">Connecting to the server…</p>
-      }
+      </section>
     </div>
   </main>
 }
