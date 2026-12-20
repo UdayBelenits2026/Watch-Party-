@@ -116,18 +116,77 @@ h2 { font-size: .95rem; font-weight: 700; letter-spacing: -.01em; }
 
 /* Landing */
 .landing {
+  position: relative;
+  overflow: hidden;
   min-height: 100dvh;
   display: grid;
   place-items: center;
   padding: clamp(1.25rem, 4vw, 3rem) clamp(1rem, 4vw, 2.5rem);
   background:
-    radial-gradient(ellipse 60% 50% at 18% 22%, rgba(244, 63, 94, 0.16) 0%, transparent 62%),
-    radial-gradient(ellipse 65% 55% at 82% 18%, rgba(139, 92, 246, 0.24) 0%, transparent 65%),
-    radial-gradient(ellipse 50% 40% at 50% 90%, rgba(232, 121, 249, 0.12) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 50% at 18% 22%, rgba(244, 63, 94, 0.2) 0%, transparent 62%),
+    radial-gradient(ellipse 65% 55% at 82% 18%, rgba(139, 92, 246, 0.26) 0%, transparent 65%),
+    radial-gradient(ellipse 50% 40% at 50% 90%, rgba(232, 121, 249, 0.14) 0%, transparent 60%),
     var(--bg);
 }
 
+.floating-hearts {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+}
+
+.floating-hearts i {
+  position: absolute;
+  bottom: -10%;
+  color: rgba(251, 113, 133, 0.34);
+  filter: drop-shadow(0 0 10px rgba(244, 63, 94, 0.35));
+  animation: float-heart 15s linear infinite;
+  opacity: 0;
+}
+
+.floating-hearts .bi-stars { color: rgba(232, 121, 249, 0.32); filter: drop-shadow(0 0 10px rgba(232, 121, 249, 0.35)); }
+.floating-hearts .h1 { left: 7%; font-size: 1.05rem; animation-duration: 13s; animation-delay: 0s; }
+.floating-hearts .h2 { left: 16%; font-size: .85rem; animation-duration: 17s; animation-delay: 2.5s; }
+.floating-hearts .h3 { left: 26%; font-size: 1.15rem; animation-duration: 15s; animation-delay: 5s; }
+.floating-hearts .h4 { left: 37%; font-size: 1.3rem; animation-duration: 19s; animation-delay: 1.2s; }
+.floating-hearts .h5 { left: 48%; font-size: .9rem; animation-duration: 14s; animation-delay: 6.5s; }
+.floating-hearts .h6 { left: 59%; font-size: 1.1rem; animation-duration: 16s; animation-delay: 3.4s; }
+.floating-hearts .h7 { left: 69%; font-size: 1rem; animation-duration: 18s; animation-delay: 8s; }
+.floating-hearts .h8 { left: 78%; font-size: 1.25rem; animation-duration: 14.5s; animation-delay: 4.1s; }
+.floating-hearts .h9 { left: 88%; font-size: .95rem; animation-duration: 16.5s; animation-delay: 1.8s; }
+.floating-hearts .h10 { left: 94%; font-size: 1.15rem; animation-duration: 13.5s; animation-delay: 7.2s; }
+
+@keyframes float-heart {
+  0% { transform: translateY(0) translateX(0) scale(.8) rotate(-8deg); opacity: 0; }
+  12% { opacity: .75; }
+  50% { transform: translateY(-55vh) translateX(18px) scale(1.05) rotate(8deg); opacity: .6; }
+  88% { opacity: .25; }
+  100% { transform: translateY(-115vh) translateX(-14px) scale(.9) rotate(-6deg); opacity: 0; }
+}
+
+@keyframes heart-beat {
+  0%, 100% { transform: scale(1); }
+  14% { transform: scale(1.16); }
+  28% { transform: scale(1); }
+  42% { transform: scale(1.1); }
+  70% { transform: scale(1); }
+}
+
+@keyframes hero-enter {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes gentle-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+
 .landing-shell {
+  position: relative;
+  z-index: 1;
   width: min(100%, 1080px);
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(320px, 430px);
@@ -138,6 +197,7 @@ h2 { font-size: .95rem; font-weight: 700; letter-spacing: -.01em; }
 .hero-showcase {
   display: grid;
   gap: 1.05rem;
+  animation: hero-enter 500ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
 .hero-eyebrow {
@@ -154,7 +214,7 @@ h2 { font-size: .95rem; font-weight: 700; letter-spacing: -.01em; }
   border: 1px solid rgba(244, 63, 94, 0.32);
 }
 
-.hero-eyebrow i { color: #fb7185; font-size: .82rem; }
+.hero-eyebrow i { color: #fb7185; font-size: .82rem; animation: heart-beat 2.6s ease-in-out infinite; }
 
 .hero-title {
   font-size: clamp(2rem, 4.2vw, 3.15rem);
@@ -231,6 +291,7 @@ h2 { font-size: .95rem; font-weight: 700; letter-spacing: -.01em; }
   background: rgba(167, 139, 250, 0.14);
   border: 1px solid rgba(167, 139, 250, 0.3);
   font-size: .78rem;
+  animation: gentle-bob 3.6s ease-in-out infinite;
 }
 
 .preview-bubble strong { color: var(--accent-strong); }
@@ -284,6 +345,7 @@ h2 { font-size: .95rem; font-weight: 700; letter-spacing: -.01em; }
     0 30px 90px rgba(0, 0, 0, 0.65),
     0 0 50px rgba(139, 92, 246, 0.14),
     inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  animation: hero-enter 560ms cubic-bezier(0.2, 0.8, 0.2, 1) 80ms both;
 }
 
 .card-head {
@@ -348,6 +410,11 @@ h2 { font-size: .95rem; font-weight: 700; letter-spacing: -.01em; }
 .entry-form { display: grid; gap: .95rem; margin-top: 1.2rem; }
 .entry-form input { width: 100%; }
 .connection-note { margin-top: .9rem; font-size: .84rem; text-align: center; }
+
+@media (prefers-reduced-motion: reduce) {
+  .floating-hearts, .hero-eyebrow i, .preview-bubble, .hero-showcase, .landing-card { animation: none; }
+  .floating-hearts { display: none; }
+}
 
 @media (max-width: 880px) {
   .landing-shell {
