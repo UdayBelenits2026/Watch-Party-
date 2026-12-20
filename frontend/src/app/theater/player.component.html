@@ -1,4 +1,4 @@
-<div class="player">
+<div class="player" [class.pseudo-fullscreen]="pseudoFullscreen()">
   <div class="screen" #stage>
     <div class="youtube-frame" #youtube [hidden]="playback()?.mode !== 'youtube' || !hasSource()"></div>
     <video #video playsinline preload="metadata" [hidden]="playback()?.mode === 'youtube' || rendersStream() || !ready()"
@@ -60,8 +60,9 @@
         <i class="bi bi-arrow-repeat" aria-hidden="true"></i> Resync to Host
       </button>
     }
-    <button type="button" class="icon-btn" aria-label="Toggle fullscreen" (click)="fullscreen()">
-      <i class="bi bi-arrows-fullscreen" aria-hidden="true"></i>
+    <button type="button" class="icon-btn" [attr.aria-label]="isFullscreen() ? 'Exit fullscreen' : 'Enter fullscreen'"
+      [attr.aria-pressed]="isFullscreen()" (click)="fullscreen()">
+      <i class="bi" [class.bi-fullscreen-exit]="isFullscreen()" [class.bi-arrows-fullscreen]="!isFullscreen()" aria-hidden="true"></i>
     </button>
   </div>
 </div>

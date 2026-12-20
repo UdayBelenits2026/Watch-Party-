@@ -874,6 +874,25 @@ h2 { font-size: .95rem; font-weight: 700; letter-spacing: -.01em; }
   box-shadow: 0 22px 60px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.06);
 }
 
+.player.pseudo-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  width: 100vw;
+  height: 100dvh;
+  border-radius: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  background: #000;
+}
+
+.player.pseudo-fullscreen .screen {
+  flex: 1 1 auto;
+  max-height: none;
+  min-height: 0;
+}
+
 .screen {
   width: 100%;
   aspect-ratio: 16 / 9;

@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, DestroyRef, ElementRef, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import { AfterViewInit, Component, DestroyRef, ElementRef, HostListener, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { Control, Playback, SyncReason } from '../core/models';
 import { SocketService } from '../core/socket.service';
 import { WebRtcService } from '../core/webrtc.service';
@@ -30,6 +30,9 @@ export class PlayerComponent implements AfterViewInit {
   readonly blocked = signal(true);
   readonly report = signal('');
   readonly videoTitle = signal('');
+  readonly pseudoFullscreen = signal(false);
+  readonly nativeFullscreen = signal(false);
+  readonly isFullscreen = computed(() => this.nativeFullscreen() || this.pseudoFullscreen());
   readonly playback = computed(() => this.socket.room()?.playback);
   readonly rendersStream = computed(() => this.playback()?.mode === 'local-stream' && !this.socket.isHost());
   readonly hasSource = computed(() => !!(this.playback()?.videoId || this.playback()?.fileName));
@@ -222,13 +225,57 @@ export class PlayerComponent implements AfterViewInit {
     }
   }
 
-  async fullscreen(): Promise<void> {
-    try {
-      if (document.fullscreenElement) await document.exitFullscreen();
-      else await this.stage().nativeElement.requestFullscreen();
-    } catch {
-      this.report.set('Fullscreen is unavailable in this browser.');
+  @HostListener('document:fullscreenchange')
+  @HostListener('document:webkitfullscreenchange')
+  onFullscreenChange(): void {
+    const active = !!(document.fullscreenElement || (document as unknown as { webkitFullscreenElement?: Element }).webkitFullscreenElement);
+    this.nativeFullscreen.set(active);
+    if (!active) {
+      try { (screen.orientation as unknown as { unlock?: () => void })?.unlock?.(); } catch {}
     }
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (this.pseudoFullscreen()) this.pseudoFullscreen.set(false);
+  }
+
+  async fullscreen(): Promise<void> {
+    const doc = document as unknown as {
+      fullscreenElement?: Element;
+      webkitFullscreenElement?: Element;
+      exitFullscreen?: () => Promise<void>;
+      webkitExitFullscreen?: () => Promise<void>;
+    };
+    if (doc.fullscreenElement || doc.webkitFullscreenElement) {
+      try {
+        if (doc.exitFullscreen) await doc.exitFullscreen();
+        else if (doc.webkitExitFullscreen) await doc.webkitExitFullscreen();
+      } catch {}
+      this.nativeFullscreen.set(false);
+      return;
+    }
+    if (this.pseudoFullscreen()) {
+      this.pseudoFullscreen.set(false);
+      return;
+    }
+    const stage = this.stage().nativeElement as HTMLElement & {
+      webkitRequestFullscreen?: () => Promise<void> | void;
+    };
+    try {
+      if (stage.requestFullscreen) {
+        await stage.requestFullscreen();
+        try { await (screen.orientation as unknown as { lock?: (o: string) => Promise<void> })?.lock?.('landscape'); } catch {}
+        return;
+      }
+      if (stage.webkitRequestFullscreen) {
+        await stage.webkitRequestFullscreen();
+        return;
+      }
+    } catch {
+      // Fall through to CSS fullscreen for iOS Safari / restricted mobile webviews.
+    }
+    this.pseudoFullscreen.set(true);
   }
 
   async resync(): Promise<void> {
