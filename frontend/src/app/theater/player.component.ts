@@ -29,6 +29,7 @@ export class PlayerComponent implements AfterViewInit {
   readonly ready = signal(false);
   readonly blocked = signal(true);
   readonly report = signal('');
+  readonly videoTitle = signal('');
   readonly playback = computed(() => this.socket.room()?.playback);
   readonly rendersStream = computed(() => this.playback()?.mode === 'local-stream' && !this.socket.isHost());
   readonly hasSource = computed(() => !!(this.playback()?.videoId || this.playback()?.fileName));
@@ -256,6 +257,7 @@ export class PlayerComponent implements AfterViewInit {
       this.captureVersion = -1;
       this.rtc.setMovie(null);
       this.report.set('');
+      this.videoTitle.set('');
       this.ready.set(false);
       this.duration.set(0);
       this.position.set(0);
@@ -351,6 +353,8 @@ export class PlayerComponent implements AfterViewInit {
     if (status === YT.PlayerState.CUED || status === YT.PlayerState.PLAYING || status === YT.PlayerState.PAUSED) {
       const wasReady = this.ready();
       this.ready.set(true);
+      const ytTitle = (this.player as unknown as { getVideoData?: () => { title?: string } })?.getVideoData?.()?.title;
+      if (ytTitle) this.videoTitle.set(ytTitle);
       const duration = this.player?.getDuration();
       if (duration && Number.isFinite(duration)) this.duration.set(duration);
       this.rates.set(this.player?.getAvailablePlaybackRates().filter(rate =>

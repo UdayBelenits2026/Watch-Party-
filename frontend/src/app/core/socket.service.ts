@@ -36,6 +36,8 @@ export class SocketService {
   readonly sync = this.latestSync.asReadonly();
   private readonly rtcEvents = new Subject<IncomingSignal>();
   readonly rtcSignals = this.rtcEvents.asObservable();
+  private readonly chatEvents = new Subject<ChatMessage>();
+  readonly incomingChat = this.chatEvents.asObservable();
   readonly notice = signal('');
   private credentials?: { code: string; token: string };
   private buffer?: Update[];
@@ -195,6 +197,7 @@ export class SocketService {
         break;
       case 'chat':
         this.applyChat([update.value]);
+        this.chatEvents.next(update.value);
         break;
       case 'media':
         this.applyMedia(update.value.playback, update.value.reason);

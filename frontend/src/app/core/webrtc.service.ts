@@ -30,8 +30,11 @@ export class WebRtcService {
   private readonly earlySignals: IncomingSignal[] = [];
   private readonly audioState = signal<{ id: string; stream: MediaStream }[]>([]);
   readonly remoteAudio = this.audioState.asReadonly();
+  private readonly micActiveState = signal<Set<string>>(new Set());
+  readonly remoteMicActive = this.micActiveState.asReadonly();
   private readonly videoState = signal<{ id: string; stream: MediaStream }[]>([]);
   readonly remoteVideo = this.videoState.asReadonly();
+  readonly remoteVideoMap = computed(() => new Map(this.remoteVideo().map(item => [item.id, item.stream])));
   private readonly localVideoState = signal<MediaStream | null>(null);
   readonly localVideo = this.localVideoState.asReadonly();
   private readonly movieState = signal<MediaStream | null>(null);
@@ -380,6 +383,11 @@ export class WebRtcService {
     const all = [...this.peers.values()];
     this.audioState.set(all.filter(peer => peer.channel === 'voice' && peer.inbound.getAudioTracks().length)
       .map(peer => ({ id: peer.id, stream: peer.inbound })));
+    this.micActiveState.set(new Set(
+      all.filter(peer => peer.channel === 'voice' &&
+        peer.inbound.getAudioTracks().some(track => track.readyState === 'live' && !track.muted))
+        .map(peer => peer.id)
+    ));
     this.videoState.set(all.filter(peer => peer.channel === 'voice' &&
       peer.inbound.getVideoTracks().some(track => track.readyState === 'live' && !track.muted))
       .map(peer => ({ id: peer.id, stream: peer.inbound })));

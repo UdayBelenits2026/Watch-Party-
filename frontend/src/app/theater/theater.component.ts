@@ -1,54 +1,142 @@
-import { Component, ElementRef, computed, effect, inject, signal, viewChild, viewChildren } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { Component, DestroyRef, ElementRef, HostListener, computed, effect, inject, signal, viewChild, viewChildren } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Mode, YouTubeResult } from '../core/models';
+import { ChatMessage, Mode, YouTubeResult } from '../core/models';
 import { SocketService } from '../core/socket.service';
 import { WebRtcService } from '../core/webrtc.service';
 import { PlayerComponent } from './player.component';
 
+interface LiveBubble extends ChatMessage {
+  fading: boolean;
+}
+
 @Component({
   selector: 'wp-theater',
-  imports: [FormsModule, DatePipe, PlayerComponent],
+  imports: [FormsModule, PlayerComponent],
   templateUrl: './theater.component.html',
 })
 export class TheaterComponent {
   readonly socket = inject(SocketService);
   readonly rtc = inject(WebRtcService);
-  readonly chatOpen = signal(true);
+  private readonly destroyRef = inject(DestroyRef);
+
+  readonly composerOpen = signal(false);
+  readonly addVideoOpen = signal(false);
+  readonly peopleOpen = signal(false);
   readonly error = signal('');
   readonly soundNeedsClick = signal(false);
   readonly busy = signal(false);
   readonly searching = signal(false);
   readonly localResults = signal<YouTubeResult[]>([]);
   readonly selectedVideoId = signal<string | null>(null);
+  readonly liveMessages = signal<LiveBubble[]>([]);
+
   readonly room = computed(() => this.socket.room()!);
   readonly activeCount = computed(() => this.room().participants.filter(person => person.online).length);
+  readonly localParticipant = computed(() =>
+    this.room().participants.find(person => person.id === this.socket.socketId()) ?? null);
+  readonly remoteParticipants = computed(() =>
+    this.room().participants.filter(person => person.id !== this.socket.socketId() && person.online));
   readonly displayedResults = computed(() => {
     const local = this.localResults();
     if (local.length) return local;
     return this.room().browse?.results ?? [];
   });
   readonly highlightedId = computed(() => this.selectedVideoId() ?? this.room().browse?.selectedId ?? null);
-  private readonly chatLog = viewChild<ElementRef<HTMLElement>>('chatLog');
+
+  private readonly playerRef = viewChild(PlayerComponent);
+  private readonly chatInput = viewChild<ElementRef<HTMLInputElement>>('chatInput');
+  private readonly composerWrap = viewChild<ElementRef<HTMLElement>>('composerWrap');
+  private readonly peopleWrap = viewChild<ElementRef<HTMLElement>>('peopleWrap');
   private readonly audio = viewChildren<ElementRef<HTMLAudioElement>>('voiceAudio');
+
+  readonly nowPlayingTitle = computed(() => {
+    const playback = this.room().playback;
+    if (playback.mode !== 'youtube') return playback.fileName || 'No video selected';
+    if (!playback.videoId) return 'No video selected';
+    const playerTitle = this.playerRef()?.videoTitle();
+    if (playerTitle) return playerTitle;
+    const fromBrowse = this.room().browse?.results.find(r => r.videoId === playback.videoId)?.title;
+    if (fromBrowse) return fromBrowse;
+    const fromQueue = this.room().playlist.find(q => q.videoId === playback.videoId)?.title;
+    return fromQueue || playback.videoId;
+  });
+
   url = '';
-  draft = '';
+  readonly draft = signal('');
   sendingChat = false;
+  private readonly seenMessageIds = new Set<number>();
+  private readonly timers = new Set<number>();
+  private initializedRoomCode: string | null = null;
 
   constructor() {
     effect(() => {
-      const messages = this.socket.room()?.messages;
-      const log = this.chatLog()?.nativeElement;
-      if (log && messages && log.scrollHeight - log.scrollTop - log.clientHeight < 110) {
-        queueMicrotask(() => { log.scrollTop = log.scrollHeight; });
+      const room = this.socket.room();
+      if (!room) return;
+      if (room.code !== this.initializedRoomCode) {
+        this.initializedRoomCode = room.code;
+        this.seenMessageIds.clear();
+        for (const msg of room.messages) this.seenMessageIds.add(msg.id);
+        this.liveMessages.set([]);
       }
     });
+
     effect(() => {
       this.audio();
       this.rtc.remoteAudio();
-      // Wait for Angular to bind srcObject on newly created audio elements.
       queueMicrotask(() => void this.playAudio());
     });
+
+    effect(() => {
+      const input = this.chatInput()?.nativeElement;
+      if (this.composerOpen() && input) {
+        queueMicrotask(() => input.focus());
+      }
+    });
+
+    const sub = this.socket.incomingChat.subscribe(msg => this.pushLiveMessage(msg));
+    this.destroyRef.onDestroy(() => {
+      sub.unsubscribe();
+      for (const timer of this.timers) window.clearTimeout(timer);
+      this.timers.clear();
+    });
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    this.composerOpen.set(false);
+    this.peopleOpen.set(false);
+    this.addVideoOpen.set(false);
+  }
+
+  @HostListener('document:pointerdown', ['$event'])
+  onDocumentPointerDown(event: PointerEvent): void {
+    const target = event.target as Node | null;
+    if (!target) return;
+    if (this.composerOpen() && !this.composerWrap()?.nativeElement.contains(target)) {
+      this.composerOpen.set(false);
+    }
+    if (this.peopleOpen() && !this.peopleWrap()?.nativeElement.contains(target)) {
+      this.peopleOpen.set(false);
+    }
+  }
+
+  toggleComposer(): void {
+    const next = !this.composerOpen();
+    this.composerOpen.set(next);
+    if (next) {
+      this.peopleOpen.set(false);
+    }
+  }
+
+  toggleAddVideo(): void {
+    this.addVideoOpen.update(v => !v);
+    this.composerOpen.set(false);
+    this.peopleOpen.set(false);
+  }
+
+  togglePeople(): void {
+    this.peopleOpen.update(v => !v);
+    this.composerOpen.set(false);
   }
 
   async copy(): Promise<void> {
@@ -126,6 +214,8 @@ export class TheaterComponent {
       mode: 'youtube',
       url: `https://www.youtube.com/watch?v=${videoId}`,
       playing: true,
+    }).then(ok => {
+      if (ok) this.addVideoOpen.set(false);
     });
   }
 
@@ -141,9 +231,12 @@ export class TheaterComponent {
   loadOrQueue(queue: boolean): void {
     const url = this.url.trim();
     if (!url) return;
-    void this.run(queue ? 'playlist:add' : 'media:select', queue ? { url } : { mode: 'youtube', url })
+    void this.run(queue ? 'playlist:add' : 'media:select', queue ? { url } : { mode: 'youtube', url, playing: true })
       .then(success => {
-        if (success && this.url.trim() === url) this.url = '';
+        if (success && this.url.trim() === url) {
+          this.url = '';
+          if (!queue) this.addVideoOpen.set(false);
+        }
       });
   }
 
@@ -152,17 +245,22 @@ export class TheaterComponent {
   }
 
   async sendChat(): Promise<void> {
-    const text = this.draft.trim();
+    const text = this.draft().trim();
     if (!text || this.sendingChat) return;
     this.sendingChat = true;
     this.error.set('');
     try {
       await this.socket.request('chat:send', { text });
-      if (this.draft.trim() === text) this.draft = '';
+      if (this.draft().trim() === text) {
+        this.draft.set('');
+        const input = this.chatInput()?.nativeElement;
+        if (input) input.value = '';
+      }
     } catch (error) {
       this.showError(error);
     } finally {
       this.sendingChat = false;
+      queueMicrotask(() => this.chatInput()?.nativeElement.focus());
     }
   }
 
@@ -183,12 +281,25 @@ export class TheaterComponent {
     void this.rtc.toggleCam();
   }
 
-  participantName(id: string): string {
-    return this.room().participants.find(person => person.id === id)?.name ?? 'Guest';
-  }
-
   initial(name: string): string {
     return name.trim().charAt(0).toUpperCase() || '?';
+  }
+
+  private pushLiveMessage(msg: ChatMessage): void {
+    if (this.seenMessageIds.has(msg.id)) return;
+    this.seenMessageIds.add(msg.id);
+    this.liveMessages.update(list => [...list.slice(-2), { ...msg, fading: false }]);
+
+    const fadeTimer = window.setTimeout(() => {
+      this.timers.delete(fadeTimer);
+      this.liveMessages.update(list => list.map(item => item.id === msg.id ? { ...item, fading: true } : item));
+    }, 4_500);
+    const removeTimer = window.setTimeout(() => {
+      this.timers.delete(removeTimer);
+      this.liveMessages.update(list => list.filter(item => item.id !== msg.id));
+    }, 5_200);
+    this.timers.add(fadeTimer);
+    this.timers.add(removeTimer);
   }
 
   private async run(event: string, data: unknown): Promise<boolean> {
