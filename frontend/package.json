@@ -1,0 +1,31 @@
+{
+  "name": "watch-party",
+  "version": "1.0.0",
+  "private": true,
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "config": "node scripts/configure.mjs",
+    "start": "npm run config && ng serve",
+    "build": "npm run config && ng build"
+  },
+  "dependencies": {
+    "@angular/common": "22.3.2",
+    "@angular/core": "22.3.2",
+    "@angular/forms": "22.3.2",
+    "@angular/platform-browser": "22.3.2",
+    "bootstrap-icons": "1.13.1",
+    "rxjs": "7.8.2",
+    "socket.io-client": "4.8.4",
+    "tslib": "2.8.1"
+  },
+  "devDependencies": {
+    "@angular/build": "22.3.0",
+    "@angular/cli": "22.3.0",
+    "@angular/compiler": "22.3.2",
+    "@angular/compiler-cli": "22.3.2",
+    "@types/youtube": "0.3.0",
+    "typescript": "6.0.3"
+  }
+}

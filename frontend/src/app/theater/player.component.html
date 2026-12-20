@@ -1,0 +1,79 @@
+<div class="player">
+  <div class="screen" #stage>
+    <div class="youtube-frame" #youtube [hidden]="playback()?.mode !== 'youtube' || !hasSource()"></div>
+    <video #video playsinline preload="metadata" [hidden]="playback()?.mode === 'youtube' || rendersStream() || !ready()"
+      (loadedmetadata)="nativeReady()" (loadeddata)="nativeReady()" (ended)="ended()" (error)="nativeError()"></video>
+    <video #incoming playsinline [hidden]="!rendersStream() || !rtc.remoteMovie()"></video>
+    @if (!hasSource() || (rendersStream() && !rtc.remoteMovie()) ||
+         (playback()?.mode === 'local-sync' && !ready()) ||
+         (playback()?.mode === 'local-stream' && !rendersStream() && !ready())) {
+      <div class="screen-empty">
+        <i class="bi bi-film" aria-hidden="true"></i>
+        @if (rendersStream() && hasSource()) {
+          <p>Waiting for the host’s stream</p>
+        } @else if (playback()?.mode === 'local-sync' && !socket.isHost()) {
+          <p>Select the same local video as the host</p>
+        } @else if (socket.isHost()) {
+          <p>Choose a video to get started</p>
+        } @else {
+          <p>Waiting for the host to choose a video</p>
+        }
+      </div>
+    }
+    @if (blocked() && !(playback()?.mode === 'youtube' && hasSource())) {
+      <div class="join-overlay">
+        <button class="primary" type="button" (click)="unlock()" [disabled]="!socket.socketId()">
+          <i class="bi bi-play-fill" aria-hidden="true"></i> Click to Join &amp; Sync
+        </button>
+      </div>
+    }
+  </div>
+  @if (blocked() && playback()?.mode === 'youtube' && hasSource()) {
+    <div class="join-banner">
+      <button class="primary" type="button" (click)="unlock()" [disabled]="!socket.socketId()">
+        <i class="bi bi-play-fill" aria-hidden="true"></i> Click to Join &amp; Sync
+      </button>
+    </div>
+  }
+  <div class="transport">
+    @if (!rendersStream()) {
+      @if (socket.isHost()) {
+        <button class="icon-btn" type="button" [disabled]="!ready() || !!controlsPending()" (click)="playPause()"
+          [attr.aria-label]="playback()?.playing ? 'Pause' : 'Play'">
+          <i class="bi" [class.bi-pause-fill]="playback()?.playing" [class.bi-play-fill]="!playback()?.playing" aria-hidden="true"></i>
+        </button>
+      }
+      <span class="time">{{ format(position()) }} / {{ format(duration()) }}</span>
+      <input class="seek" aria-label="Playback position" type="range"
+        min="0" [max]="duration() || 1" [value]="position()" step="0.1" (change)="seek($event)"
+        [disabled]="!socket.isHost() || !ready() || !duration()">
+      @if (socket.isHost() && playback()?.mode === 'youtube') {
+        <select aria-label="Playback speed" [value]="playback()?.rate ?? 1" (change)="changeRate($event)" [disabled]="!ready()">
+          @for (rate of rates(); track rate) { <option [value]="rate">{{ rate }}×</option> }
+        </select>
+      }
+    } @else {
+      <span class="muted">Live from the host</span>
+    }
+    @if (!socket.isHost()) {
+      <button type="button" class="quiet resync" (click)="resync()" [disabled]="!socket.socketId()">
+        <i class="bi bi-arrow-repeat" aria-hidden="true"></i> Resync to Host
+      </button>
+    }
+    <button type="button" class="icon-btn" aria-label="Toggle fullscreen" (click)="fullscreen()">
+      <i class="bi bi-arrows-fullscreen" aria-hidden="true"></i>
+    </button>
+  </div>
+</div>
+@if (playback()?.mode === 'local-sync' || (playback()?.mode === 'local-stream' && socket.isHost())) {
+  <div class="file-picker">
+    <label>
+      <span class="label">Choose a local video</span>
+      <input type="file" accept=".mp4,.mkv" (change)="choose($event)" [disabled]="!socket.socketId()">
+    </label>
+    @if (playback()?.fileName; as name) {
+      <p class="muted">Room file <strong>{{ name }}</strong></p>
+    }
+  </div>
+}
+@if (report()) { <p role="status" class="notice">{{ report() }}</p> }

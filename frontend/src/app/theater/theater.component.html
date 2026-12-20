@@ -1,0 +1,206 @@
+<header class="topbar">
+  <div class="brand"><div class="brand-icon"><i class="bi bi-play-fill" aria-hidden="true"></i></div> Watch Party</div>
+  <div class="top-actions">
+    <span class="room-code" aria-label="Room code">{{ room().code }}</span>
+    <button type="button" (click)="copy()" class="quiet"><i class="bi bi-link-45deg" aria-hidden="true"></i> Copy invite</button>
+    <button type="button" (click)="exit()" class="quiet"><i class="bi bi-box-arrow-right" aria-hidden="true"></i> Leave</button>
+  </div>
+</header>
+
+<main class="theater" [class.hide-chat]="!chatOpen()">
+  <section class="watch" aria-label="Theater">
+    <div class="watch-heading">
+      <div>
+        <h1>Theater</h1>
+        <p class="muted">{{ socket.isHost() ? 'You are the host' : 'You are a guest' }} · {{ activeCount() }} online</p>
+      </div>
+      <div class="watch-actions">
+        <button type="button" class="quiet" [class.active-pill]="!rtc.muted()" (click)="toggleMic()"
+          [disabled]="rtc.micBusy() || !socket.socketId()" [attr.aria-pressed]="!rtc.muted()">
+          <i class="bi" [class.bi-mic-mute-fill]="rtc.muted()" [class.bi-mic-fill]="!rtc.muted()" aria-hidden="true"></i>
+          {{ rtc.muted() ? 'Unmute mic' : 'Mute mic' }}
+        </button>
+        <button type="button" class="quiet" [class.active-pill]="!rtc.camOff()" (click)="toggleCam()"
+          [disabled]="rtc.camBusy() || !socket.socketId()" [attr.aria-pressed]="!rtc.camOff()">
+          <i class="bi" [class.bi-camera-video-off-fill]="rtc.camOff()" [class.bi-camera-video-fill]="!rtc.camOff()" aria-hidden="true"></i>
+          {{ rtc.camOff() ? 'Turn on camera' : 'Turn off camera' }}
+        </button>
+        <button type="button" class="quiet" [class.active-pill]="chatOpen()" (click)="chatOpen.set(!chatOpen())"
+          [attr.aria-expanded]="chatOpen()">
+          <i class="bi bi-chat-left-text" aria-hidden="true"></i> Chat
+        </button>
+      </div>
+    </div>
+    @if (socket.connection() !== 'connected') { <p role="status" class="notice">Reconnecting to the room…</p> }
+    @if (error()) { <p role="status" class="notice">{{ error() }}</p> }
+    @if (rtc.notice()) { <p role="status" class="notice">{{ rtc.notice() }}</p> }
+    @if (rtc.connectionFailed()) {
+      <p role="status" class="notice">A direct media connection failed. Text chat and sync-only playback can still work.</p>
+    }
+    @if (soundNeedsClick()) {
+      <button type="button" class="quiet" (click)="playAudio()">Enable voice audio</button>
+    }
+    @for (item of rtc.remoteAudio(); track item.id) {
+      <audio #voiceAudio autoplay [srcObject]="item.stream"></audio>
+    }
+    <wp-player></wp-player>
+    @if ((rtc.localVideo() && !rtc.camOff()) || rtc.remoteVideo().length) {
+      <section class="video-strip" aria-label="Participant cameras">
+        @if (rtc.localVideo() && !rtc.camOff()) {
+          <div class="cam-tile self">
+            <video autoplay muted playsinline [srcObject]="rtc.localVideo()"></video>
+            <span class="cam-label"><span class="live-dot"></span> You</span>
+          </div>
+        }
+        @for (item of rtc.remoteVideo(); track item.id) {
+          <div class="cam-tile">
+            <video autoplay muted playsinline [srcObject]="item.stream"></video>
+            <span class="cam-label"><span class="live-dot"></span> {{ participantName(item.id) }}</span>
+          </div>
+        }
+      </section>
+    }
+    <section class="panel settings" aria-label="Media settings">
+      @if (socket.isHost()) {
+        <label class="mode-picker">
+          <span class="label">Playback mode</span>
+          <select [value]="room().playback.mode" (change)="mode($event)" [disabled]="busy() || !socket.socketId()">
+            <option value="youtube">YouTube</option>
+            <option value="local-sync">Local file · Sync only</option>
+            <option value="local-stream">Local file · Host stream</option>
+          </select>
+        </label>
+      } @else {
+        <p class="label">
+          @switch (room().playback.mode) {
+            @case ('youtube') { YouTube }
+            @case ('local-sync') { Local file · Sync only }
+            @case ('local-stream') { Local file · Host stream }
+          }
+        </p>
+      }
+      <form class="url-form" (ngSubmit)="searchOrLoad()">
+        <label class="url-field">
+          <span class="label">Search YouTube or paste a URL</span>
+          <input name="youtubeUrl" type="text" [(ngModel)]="url" maxlength="2048" placeholder="Search videos (e.g. lofi hip hop, movie trailer) or paste YouTube URL…" required>
+        </label>
+        <button type="submit" class="primary" [disabled]="!url.trim() || searching() || !socket.socketId()">
+          <i class="bi bi-search" aria-hidden="true"></i> {{ searching() ? 'Searching…' : 'Search' }}
+        </button>
+        @if (socket.isHost() && url.trim().includes('youtu')) {
+          <button type="button" (click)="loadOrQueue(false)" [disabled]="busy() || !socket.socketId()">Load now</button>
+        }
+        @if (url.trim().includes('youtu')) {
+          <button type="button" (click)="loadOrQueue(true)" [disabled]="busy() || !socket.socketId()">
+            <i class="bi bi-plus-lg" aria-hidden="true"></i> Suggest
+          </button>
+        }
+      </form>
+
+      @if (displayedResults().length) {
+        <div class="browse-header">
+          <h2>
+            <i class="bi bi-youtube" aria-hidden="true"></i>
+            @if (room().browse; as browse) {
+              {{ browse.by }} is browsing{{ browse.query ? ': "' + browse.query + '"' : '' }}
+            } @else {
+              Search results
+            }
+          </h2>
+          <span class="muted">Click a video to highlight it for everyone</span>
+        </div>
+        <div class="yt-grid">
+          @for (item of displayedResults(); track item.videoId) {
+            <article class="yt-card" [class.selected]="highlightedId() === item.videoId" (click)="selectResult(item)">
+              <div class="yt-thumb">
+                <img [src]="item.thumbnail" [alt]="item.title" loading="lazy">
+                @if (item.duration) { <span class="yt-duration">{{ item.duration }}</span> }
+                @if (highlightedId() === item.videoId) { <span class="yt-selected-pill">Selected</span> }
+              </div>
+              <div class="yt-info">
+                <h3>{{ item.title }}</h3>
+                <p class="muted">{{ item.channel }}</p>
+              </div>
+              <div class="yt-actions" (click)="$event.stopPropagation()">
+                @if (socket.isHost()) {
+                  <button type="button" class="primary yt-btn" (click)="playVideo(item.videoId)" [disabled]="busy() || !socket.socketId()">
+                    <i class="bi bi-play-fill" aria-hidden="true"></i> Play
+                  </button>
+                }
+                <button type="button" class="yt-btn" (click)="suggestVideo(item)" [disabled]="busy() || !socket.socketId()">
+                  <i class="bi bi-plus-lg" aria-hidden="true"></i> Suggest
+                </button>
+              </div>
+            </article>
+          }
+        </div>
+      }
+
+      <div class="queue-heading">
+        <h2>Suggestions &amp; Queue</h2>
+        @if (socket.isHost() && room().playlist.length && room().playback.mode === 'youtube') {
+          <button type="button" class="quiet" (click)="next()" [disabled]="busy() || !socket.socketId()">
+            <i class="bi bi-skip-end-fill" aria-hidden="true"></i> Play next
+          </button>
+        }
+      </div>
+      @if (room().playlist.length) {
+        <ol class="queue-cards">
+          @for (item of room().playlist; track item.id) {
+            <li class="queue-card">
+              <img class="queue-thumb" [src]="item.thumbnail || ('https://i.ytimg.com/vi/' + item.videoId + '/hqdefault.jpg')" [alt]="item.title || item.videoId" loading="lazy">
+              <div class="queue-meta">
+                <a [href]="'https://www.youtube.com/watch?v=' + item.videoId" target="_blank" rel="noopener noreferrer">
+                  {{ item.title || item.videoId }}
+                </a>
+                <span class="muted">
+                  {{ item.channel || 'YouTube' }}{{ item.suggestedBy ? ' · Suggested by ' + item.suggestedBy : '' }}
+                </span>
+              </div>
+              @if (socket.isHost()) {
+                <button type="button" class="primary yt-btn" (click)="playVideo(item.videoId)" [disabled]="busy() || !socket.socketId()">
+                  <i class="bi bi-play-fill" aria-hidden="true"></i> Play
+                </button>
+              }
+            </li>
+          }
+        </ol>
+      } @else {
+        <p class="muted">No suggestions yet. Search above to play or suggest a video!</p>
+      }
+    </section>
+  </section>
+  <aside class="sidebar" aria-label="Room sidebar" [hidden]="!chatOpen()">
+    <section class="panel people">
+      <h2>Participants</h2>
+      <ul>
+        @for (person of room().participants; track person.id) {
+          <li>
+            <span class="avatar" [class.host]="person.role === 'host'">{{ initial(person.name) }}</span>
+            <span class="presence" [class.online]="person.online" [attr.aria-label]="person.online ? 'Online' : 'Reconnecting'"></span>
+            <span class="person-name">{{ person.name }} {{ person.id === socket.socketId() ? '(you)' : '' }}</span>
+            <span class="role" [class.host-badge]="person.role === 'host'">{{ person.role }}{{ person.online ? '' : ' · reconnecting' }}</span>
+          </li>
+        }
+      </ul>
+    </section>
+    <section class="panel chat">
+      <h2>Room chat</h2>
+      <div class="messages" #chatLog role="log" tabindex="0" aria-label="Chat messages">
+        @if (!room().messages.length) { <p class="muted">No messages yet.</p> }
+        @for (message of room().messages; track message.id) {
+          <article>
+            <div class="message-meta"><strong>{{ message.name }}</strong><time>{{ message.time | date:'shortTime' }}</time></div>
+            <p>{{ message.text }}</p>
+          </article>
+        }
+      </div>
+      <form class="chat-form" (ngSubmit)="sendChat()">
+        <input aria-label="Chat message" name="message" [(ngModel)]="draft" placeholder="Write a message…" maxlength="500">
+        <button type="submit" class="primary icon-btn" aria-label="Send message" [disabled]="!draft.trim() || sendingChat || !socket.socketId()">
+          <i class="bi bi-send-fill" aria-hidden="true"></i>
+        </button>
+      </form>
+    </section>
+  </aside>
+</main>
