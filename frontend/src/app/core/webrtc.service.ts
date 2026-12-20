@@ -20,7 +20,20 @@ interface Peer {
 }
 
 const ICE_CONFIG: RTCConfiguration = {
-  iceServers: [{ urls: 'stun:stun.l.google.com:19302' }],
+  iceServers: [
+    { urls: 'stun:stun.l.google.com:19302' },
+    { urls: 'stun:stun1.l.google.com:19302' },
+    {
+      urls: [
+        'turn:openrelay.metered.ca:80',
+        'turn:openrelay.metered.ca:443',
+        'turn:openrelay.metered.ca:443?transport=tcp',
+      ],
+      username: 'openrelayproject',
+      credential: 'openrelayproject',
+    },
+  ],
+  iceCandidatePoolSize: 4,
 };
 
 @Injectable({ providedIn: 'root' })
@@ -271,7 +284,7 @@ export class WebRtcService {
         peer.timedOut = true;
         this.publish();
       }
-    }, 20_000);
+    }, 30_000);
     pc.onicecandidate = event => {
       if (event.candidate) this.send(peer, { candidate: event.candidate.toJSON() });
     };
@@ -381,8 +394,9 @@ export class WebRtcService {
 
   private publish(): void {
     const all = [...this.peers.values()];
-    this.audioState.set(all.filter(peer => peer.channel === 'voice' && peer.inbound.getAudioTracks().length)
-      .map(peer => ({ id: peer.id, stream: peer.inbound })));
+    this.audioState.set(all
+      .filter(peer => peer.channel === 'voice' && peer.inbound.getAudioTracks().length)
+      .map(peer => ({ id: peer.id, stream: new MediaStream(peer.inbound.getAudioTracks()) })));
     this.micActiveState.set(new Set(
       all.filter(peer => peer.channel === 'voice' &&
         peer.inbound.getAudioTracks().some(track => track.readyState === 'live' && !track.muted))

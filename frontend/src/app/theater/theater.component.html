@@ -101,7 +101,9 @@
     <p role="status" class="notice">A direct media connection failed. Text chat and sync-only playback can still work.</p>
   }
   @if (soundNeedsClick()) {
-    <button type="button" class="quiet" (click)="playAudio()">Enable voice audio</button>
+    <button type="button" class="primary" (click)="playAudio()">
+      <i class="bi bi-volume-up-fill" aria-hidden="true"></i> Enable voice audio
+    </button>
   }
   @for (item of rtc.remoteAudio(); track item.id) {
     <audio #voiceAudio autoplay [srcObject]="item.stream"></audio>

@@ -83,6 +83,7 @@ export class TheaterComponent {
     effect(() => {
       this.audio();
       this.rtc.remoteAudio();
+      this.rtc.remoteMicActive();
       queueMicrotask(() => void this.playAudio());
     });
 
@@ -265,9 +266,14 @@ export class TheaterComponent {
   }
 
   async playAudio(): Promise<void> {
-    const results = await Promise.allSettled(this.audio()
-      .filter(reference => reference.nativeElement.srcObject)
-      .map(reference => reference.nativeElement.play()));
+    const elements = this.audio()
+      .map(reference => reference.nativeElement)
+      .filter(el => el.srcObject);
+    const results = await Promise.allSettled(elements.map(el => {
+      el.muted = false;
+      el.volume = 1;
+      return el.play();
+    }));
     this.soundNeedsClick.set(results.some(result => result.status === 'rejected'));
   }
 
