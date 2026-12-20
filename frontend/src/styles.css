@@ -129,6 +129,53 @@ h2 { font-size: .95rem; font-weight: 700; letter-spacing: -.01em; }
     var(--bg);
 }
 
+.aurora-bg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+}
+
+.aurora-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(85px);
+  opacity: .55;
+  animation: aurora-drift 16s ease-in-out infinite alternate;
+}
+
+.orb-rose {
+  width: 480px;
+  height: 480px;
+  top: -10%;
+  left: -6%;
+  background: radial-gradient(circle, rgba(244, 63, 94, 0.36), transparent 70%);
+}
+
+.orb-violet {
+  width: 540px;
+  height: 540px;
+  top: -12%;
+  right: -8%;
+  background: radial-gradient(circle, rgba(139, 92, 246, 0.38), transparent 70%);
+  animation-delay: -5s;
+}
+
+.orb-gold {
+  width: 420px;
+  height: 420px;
+  bottom: -16%;
+  left: 34%;
+  background: radial-gradient(circle, rgba(236, 72, 153, 0.24), transparent 70%);
+  animation-delay: -10s;
+}
+
+@keyframes aurora-drift {
+  0% { transform: translate(0, 0) scale(1); }
+  100% { transform: translate(36px, 24px) scale(1.12); }
+}
+
 .floating-hearts {
   position: absolute;
   inset: 0;
@@ -298,27 +345,74 @@ h2 { font-size: .95rem; font-weight: 700; letter-spacing: -.01em; }
 
 .preview-screen {
   position: relative;
-  height: 112px;
-  border-radius: 13px;
+  height: 132px;
+  border-radius: 14px;
   background:
-    radial-gradient(circle at 50% 45%, rgba(236, 72, 153, 0.22), rgba(139, 92, 246, 0.14) 45%, #07070d 85%);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+    radial-gradient(ellipse 90% 70% at 50% 85%, rgba(244, 63, 94, 0.35), transparent 65%),
+    radial-gradient(ellipse 70% 60% at 50% 25%, rgba(139, 92, 246, 0.35), transparent 70%),
+    linear-gradient(180deg, #120f24 0%, #1c1026 55%, #090812 100%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   display: grid;
   place-items: center;
   overflow: hidden;
+  box-shadow: inset 0 0 40px rgba(244, 63, 94, 0.14);
+}
+
+.preview-stars {
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(1.5px 1.5px at 18% 24%, rgba(255, 255, 255, 0.75), transparent),
+    radial-gradient(1.5px 1.5px at 36% 14%, rgba(251, 207, 232, 0.8), transparent),
+    radial-gradient(2px 2px at 64% 22%, rgba(221, 214, 254, 0.85), transparent),
+    radial-gradient(1.5px 1.5px at 82% 18%, rgba(255, 255, 255, 0.7), transparent),
+    radial-gradient(1.5px 1.5px at 74% 46%, rgba(251, 113, 133, 0.7), transparent);
+  opacity: .85;
+}
+
+.preview-horizon {
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  bottom: -24px;
+  height: 54px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(251, 113, 133, 0.35), transparent 70%);
 }
 
 .preview-play {
-  width: 42px;
-  height: 42px;
+  position: relative;
+  z-index: 1;
+  width: 46px;
+  height: 46px;
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: rgba(255, 255, 255, 0.14);
+  background: linear-gradient(135deg, rgba(244, 63, 94, 0.75), rgba(139, 92, 246, 0.8));
   backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.32);
   color: #fff;
-  font-size: 1.2rem;
+  font-size: 1.25rem;
+  box-shadow: 0 0 28px rgba(244, 63, 94, 0.45);
+}
+
+.preview-progress {
+  position: absolute;
+  left: .7rem;
+  right: .7rem;
+  bottom: 1.95rem;
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+
+.preview-progress-fill {
+  display: block;
+  width: 34%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #fb7185, #e879f9);
 }
 
 .preview-bar {
@@ -326,25 +420,29 @@ h2 { font-size: .95rem; font-weight: 700; letter-spacing: -.01em; }
   inset: auto 0 0 0;
   display: flex;
   justify-content: space-between;
-  padding: .35rem .65rem;
-  font-size: .72rem;
-  color: var(--muted);
-  background: linear-gradient(to top, rgba(6, 6, 12, 0.85), transparent);
+  align-items: center;
+  padding: .38rem .7rem;
+  font-size: .74rem;
+  color: rgba(245, 244, 251, 0.85);
+  background: linear-gradient(to top, rgba(6, 6, 12, 0.9), transparent);
 }
 
-.preview-time { font-variant-numeric: tabular-nums; }
+.preview-bar i { color: #fb7185; margin-right: .2rem; }
+
+.preview-time { font-variant-numeric: tabular-nums; color: var(--muted); }
 
 .landing-card {
   width: 100%;
   padding: clamp(1.4rem, 4vw, 2.15rem);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(251, 113, 133, 0.24);
   border-radius: 26px;
-  background: rgba(16, 16, 28, 0.86);
+  background: rgba(16, 15, 28, 0.86);
   backdrop-filter: blur(22px);
   box-shadow:
-    0 30px 90px rgba(0, 0, 0, 0.65),
+    0 30px 90px rgba(0, 0, 0, 0.68),
+    0 0 60px rgba(244, 63, 94, 0.12),
     0 0 50px rgba(139, 92, 246, 0.14),
-    inset 0 1px 0 rgba(255, 255, 255, 0.09);
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
   animation: hero-enter 560ms cubic-bezier(0.2, 0.8, 0.2, 1) 80ms both;
 }
 
@@ -413,7 +511,54 @@ h2 { font-size: .95rem; font-weight: 700; letter-spacing: -.01em; }
 
 @media (prefers-reduced-motion: reduce) {
   .floating-hearts, .hero-eyebrow i, .preview-bubble, .hero-showcase, .landing-card { animation: none; }
-  .floating-hearts { display: none; }
+  .aurora-bg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+}
+
+.aurora-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(85px);
+  opacity: .55;
+  animation: aurora-drift 16s ease-in-out infinite alternate;
+}
+
+.orb-rose {
+  width: 480px;
+  height: 480px;
+  top: -10%;
+  left: -6%;
+  background: radial-gradient(circle, rgba(244, 63, 94, 0.36), transparent 70%);
+}
+
+.orb-violet {
+  width: 540px;
+  height: 540px;
+  top: -12%;
+  right: -8%;
+  background: radial-gradient(circle, rgba(139, 92, 246, 0.38), transparent 70%);
+  animation-delay: -5s;
+}
+
+.orb-gold {
+  width: 420px;
+  height: 420px;
+  bottom: -16%;
+  left: 34%;
+  background: radial-gradient(circle, rgba(236, 72, 153, 0.24), transparent 70%);
+  animation-delay: -10s;
+}
+
+@keyframes aurora-drift {
+  0% { transform: translate(0, 0) scale(1); }
+  100% { transform: translate(36px, 24px) scale(1.12); }
+}
+
+.floating-hearts { display: none; }
 }
 
 @media (max-width: 880px) {
